@@ -2,10 +2,8 @@ import os
 import json
 from typing import List, AsyncGenerator, Dict, Any, Optional
 
+# Lightweight core imports
 from supabase.client import Client, create_client
-from langchain_community.vectorstores import SupabaseVectorStore
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_groq import ChatGroq
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
@@ -61,8 +59,10 @@ class RAGService:
     @property
     def embeddings(self):
         if self._embeddings is None:
-            print("Loading HuggingFace Embeddings model...")
+            print("--- LOADING EMBEDDINGS MODEL (all-MiniLM-L6-v2) ---")
+            from langchain_community.embeddings import HuggingFaceEmbeddings
             self._embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+            print("--- EMBEDDINGS MODEL LOADED ---")
         return self._embeddings
 
     @property
@@ -74,6 +74,7 @@ class RAGService:
     @property
     def vectorstore(self):
         if self._vectorstore is None:
+            from langchain_community.vectorstores import SupabaseVectorStore
             self._vectorstore = SupabaseVectorStore(
                 client=self.supabase,
                 embedding=self.embeddings,
@@ -85,6 +86,7 @@ class RAGService:
     @property
     def llm(self):
         if self._llm is None:
+            from langchain_groq import ChatGroq
             self._llm = ChatGroq(
                 temperature=0.0,
                 model_name="llama-3.1-8b-instant",

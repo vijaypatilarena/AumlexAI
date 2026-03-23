@@ -1,6 +1,6 @@
 # LexAI - Legal & Compliance RAG Application
 
-LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation (RAG) application specifically designed for Legal and Compliance domains. It securely processes PDF documents, stores them in a local vector database, and uses state-of-the-art LLMs to provide factual, context-based answers with precise source citations.
+LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation (RAG) application specifically designed for Legal and Compliance domains. It securely processes PDF documents, stores them in a Supabase pgvector database, and uses state-of-the-art LLMs to provide factual, context-based answers with precise source citations.
 
 ## 🌟 Features
 
@@ -9,7 +9,7 @@ LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation
 - **Source Citation**: Precise page number and text snippet chunk citation for all generated answers.
 - **Secure File Management**: Fast PyMuPDF-based text extraction with full CRUD capabilities over indexed documents.
 - **Dynamic Frontend**: Modern, dark-mode focused UI built with Next.js 14, Tailwind CSS, and Framer Motion aesthetics.
-- **Hybrid Local & Cloud AI**: Uses local `Ollama` embeddings to save costs and reduce data leakage, while relying on the lightning-fast `Groq` API for inference.
+- **Scalable Vector Search**: Uses Supabase (pgvector) for cloud-hosted vector storage and HuggingFace (`all-MiniLM-L6-v2`) for embeddings.
 
 ---
 
@@ -18,8 +18,8 @@ LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation
 ### Backend (Python)
 - **Framework**: FastAPI (High performance, async-first backend)
 - **Orchestration**: LangChain (for prompt chains and vector operations)
-- **Vector Database**: ChromaDB (stores embeddings locally)
-- **Embeddings**: Ollama (`nomic-embed-text`) running locally for private embeddings.
+- **Vector Database**: Supabase (pgvector)
+- **Embeddings**: HuggingFace (`all-MiniLM-L6-v2`) via `sentence-transformers`.
 - **LLM**: Groq API (`llama-3.1-8b-instant`) for blazing-fast inference speeds.
 - **PDF Extraction**: PyMuPDF (`fitz`) for robust document parsing.
 
@@ -35,17 +35,60 @@ LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation
 ### Prerequisites
 1. **Python 3.10+** installed
 2. **Node.js 18+** installed
-3. Install **Ollama** and run `ollama pull nomic-embed-text`.
+3. A **Supabase Project** with the `pgvector` extension enabled.
 4. Get a free **Groq API Key** at [console.groq.com](https://console.groq.com).
 
-### 1. Backend Setup
+### 1. Supabase Setup
+Run the following SQL in your Supabase SQL Editor:
+```sql
+-- Enable the pgvector extension to work with embeddings
+create extension if not exists vector;
+
+-- Create a table to store your documents
+create table documents (
+  id bigserial primary key,
+  content text, -- corresponds to Document.page_content
+  metadata jsonb, -- corresponds to Document.metadata
+  embedding vector(384) -- 384 is the dimension for all-MiniLM-L6-v2
+);
+
+-- Create a function to search for documents
+create or replace function match_documents (
+  query_embedding vector(384),
+  match_count int DEFAULT null,
+  filter jsonb DEFAULT '{}'
+) returns table (
+  id bigint,
+  content text,
+  metadata jsonb,
+  similarity float
+)
+language plpgsql
+as $$
+#variable_conflict use_column
+begin
+  return query
+  select
+    id,
+    content,
+    metadata,
+    1 - (documents.embedding <=> query_embedding) as similarity
+  from documents
+  where metadata @> filter
+  order by documents.embedding <=> query_embedding
+  limit match_count;
+end;
+$$;
+```
+
+### 2. Backend Setup
 
 ```bash
 cd backend
 
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: .\\venv\\Scripts\\activate
+source venv/bin/activate  # On Windows: .\venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
@@ -53,10 +96,11 @@ pip install -r requirements.txt
 # Setup Environment Variables
 cp .env.example .env
 ```
-Open `backend/.env` and replace `your_groq_api_key_here` with your actual Groq API key:
+Open `backend/.env` and configure:
 ```env
 GROQ_API_KEY=gsk_your_key...
-OLLAMA_BASE_URL=http://localhost:11434
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_KEY=your-service-role-key
 PORT=8000
 FRONTEND_URL=http://localhost:3000
 ENVIRONMENT=development
@@ -68,7 +112,7 @@ python main.py
 ```
 *API will run on http://localhost:8000. Interactive Swagger Docs available at http://localhost:8000/docs.*
 
-### 2. Frontend Setup
+### 3. Frontend Setup
 
 ```bash
 cd frontend
@@ -82,6 +126,8 @@ cp .env.example .env.local
 Inside `.env.local`:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000/api
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
 Start the Next.js development server:
@@ -96,37 +142,31 @@ npm run dev
 
 ### Deploying the Backend to Render.com (Free Tier)
 
-To deploy the Python FastAPI backend, we will use Render's Web Service.
-
-1. **Push your code to GitHub**. Ensure `backend/` has `requirements.txt` and `main.py`. 
+1. **Push your code to GitHub**. 
 2. Go to **Render.com** and click **New > Web Service**.
-3. Connect your GitHub repository.
-4. Render Configuration:
+3. Render Configuration:
    - **Root Directory**: `backend`
    - **Environment**: `Python 3`
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-5. **Environment Variables**:
+4. **Environment Variables**:
    - `GROQ_API_KEY`: Your key
-   - *(Note: Since Ollama runs locally, if you intend to run embeddings in the cloud on Render, you must use a cloud-hosted embedding API (like OpenAI's text-embedding-ada-002 or Cohere's embeddings) or deploy Ollama on a GPU server. If keeping the project strictly free, switch to `HuggingFaceEmbeddings` locally or adapt the embeddings layer.)*
-6. Click **Create Web Service**.
+   - `SUPABASE_URL`: Your Supabase URL
+   - `SUPABASE_SERVICE_KEY`: Your **Service Role** key (for DB access)
+   - `PYTHON_VERSION`: `3.11.10`
 
 ### Deploying the Frontend to Vercel (Free Tier)
 
 1. Go to **Vercel.com** and click **Add New > Project**.
-2. Import your GitHub repository.
-3. Vercel Configuration:
-   - **Framework Preset**: Next.js
-   - **Root Directory**: `frontend`
-4. **Environment Variables**:
-   - `NEXT_PUBLIC_API_URL`: `<YOUR_RENDER_BACKEND_URL>/api` (e.g. `https://lexai-backend.onrender.com/api`)
-5. Click **Deploy**. Vercel will install dependencies and build the static output automatically.
+2. **Environment Variables**:
+   - `NEXT_PUBLIC_API_URL`: `<YOUR_RENDER_BACKEND_URL>/api`
+   - `NEXT_PUBLIC_SUPABASE_URL`: Your URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Anon key
 
 ---
 
 ## 📝 Usage Guide
 
 1. Navigate to the **Knowledge Base (Documents)** section on the left sidebar.
-2. Drag and drop any `.pdf` Legal or Compliance document. The application will break the document into 1000-character chunks with a 200-character overlap, create vector embeddings via Ollama, and index them into ChromaDB.
-3. Navigate to **Chat Assistant**.
-4. Ask specific questions about your ingested legal documents. LexAI will retrieve the 5 most semantically relevant chunks and inject them into Groq's prompt to synthesize a purely contextual answer while token-streaming the results back. Citations indicating source file and page are appended to the document source context snippet underneath. 
+2. Upload any `.pdf` Legal document. It will be chunked, embedded locally, and stored in Supabase.
+3. Navigate to **Chat Assistant** to ask questions about your documents. LexAI will retrieve context and stream back an answer with citations.
