@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, ShieldCheck, Zap, Database, Scale, Gavel, BookOpen, Landmark } from 'lucide-react';
 import { SignInButton } from '@clerk/nextjs';
 
-const FloatingIcon = ({ children, delay, x, y, size = 24 }: { children: React.ReactNode, delay: number, x: string, y: string, size?: number }) => (
+const FloatingIcon = ({ children, delay, x, y }: { children: React.ReactNode, delay: number, x: string, y: string }) => (
   <motion.div
     initial={{ opacity: 0 }}
     animate={{ 

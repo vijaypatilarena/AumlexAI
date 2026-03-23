@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Zap, ShieldCheck, TrendingUp, TrendingDown, Target, Loader2, Send } from 'lucide-react';
+import { Zap, ShieldCheck, TrendingUp, TrendingDown, Target, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 interface Source {
@@ -11,12 +11,7 @@ interface Source {
   content_preview: string;
 }
 
-interface Analysis {
-  strategy: string;
-  positives: string;
-  negatives: string;
-  recommendations: string;
-}
+
 
 export default function IntelligencePage() {
   const [query, setQuery] = useState('');
@@ -69,7 +64,7 @@ export default function IntelligencePage() {
           }
         }
       }
-    } catch (err) {
+    } catch {
       setResponse("Error: Unable to connect to Aumlex intelligence engine.");
     } finally {
       setLoading(false);

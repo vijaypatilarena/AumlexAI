@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Bot, User, ScrollText, Loader2, RotateCcw } from 'lucide-react';
+import { Send, Bot, ScrollText, Loader2, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@clerk/nextjs';
 import { supabase } from '@/lib/supabase';
@@ -27,8 +27,7 @@ export default function Chat() {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Dynamic Greeting Logic
-  const getGreeting = () => {
+  const getGreeting = React.useCallback(() => {
     const hour = new Date().getHours();
     const name = user?.firstName || 'User';
     
@@ -36,9 +35,9 @@ export default function Chat() {
     if (hour >= 12 && hour < 17) return `Good afternoon, ${name}. Shall we review your current case strategy?`;
     if (hour >= 17 && hour < 22) return `Good evening, ${name}. Wrapping up your compliance work for today?`;
     return `It is late, ${name}. Aumlex suggests getting some sleep for a sharp mind tomorrow! But I am here if you need an urgent review.`;
-  };
+  }, [user]);
 
-  const loadHistory = async () => {
+  const loadHistory = React.useCallback(async () => {
     if (!user) return;
     const { data, error } = await supabase
       .from('chat_history')
@@ -54,13 +53,13 @@ export default function Chat() {
     } else {
         setMessages([{ role: 'assistant', content: getGreeting() }]);
     }
-  };
+  }, [user, getGreeting]);
 
   useEffect(() => {
     if (user) {
         loadHistory();
     }
-  }, [user]);
+  }, [user, loadHistory]);
 
   const saveMessage = async (role: 'user' | 'assistant', content: string) => {
     if (!user || !content) return;
