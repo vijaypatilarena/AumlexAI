@@ -23,9 +23,15 @@ app.add_middleware(
 )
 
 # Register routes
+@app.get("/")
+def root_check():
+    return {"status": "ok", "service": "LexAI Backend"}
+
 app.include_router(health_router, prefix="/api/health", tags=["Health"])
 app.include_router(docs_router, prefix="/api/documents", tags=["Documents"])
 app.include_router(chat_router, prefix="/api/chat", tags=["Chat"])
+
+print("--- LEXAI BACKEND INITIALIZED AND ROUTERS REGISTERED ---")
 
 if __name__ == "__main__":
     import uvicorn
