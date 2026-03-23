@@ -1,6 +1,6 @@
-# LexAI - Legal & Compliance RAG Application
+# AumlexAI - Legal & Compliance RAG Application
 
-LexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation (RAG) application specifically designed for Legal and Compliance domains. It securely processes PDF documents, stores them in a Supabase pgvector database, and uses state-of-the-art LLMs to provide factual, context-based answers with precise source citations.
+AumlexAI is a complete, production-ready, full-stack Retrieval-Augmented Generation (RAG) application specifically designed for Legal and Compliance domains. It securely processes PDF documents, stores them in a Supabase pgvector database, and uses state-of-the-art LLMs to provide factual, context-based answers with precise source citations.
 
 ## 🌟 Features
 
@@ -169,4 +169,4 @@ npm run dev
 
 1. Navigate to the **Knowledge Base (Documents)** section on the left sidebar.
 2. Upload any `.pdf` Legal document. It will be chunked, embedded locally, and stored in Supabase.
-3. Navigate to **Chat Assistant** to ask questions about your documents. LexAI will retrieve context and stream back an answer with citations.
+3. Navigate to **Chat Assistant** to ask questions about your documents. AumlexAI will retrieve context and stream back an answer with citations.

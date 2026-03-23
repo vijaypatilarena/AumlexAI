@@ -6,7 +6,8 @@ from services.pdf_parser import PDFParser
 from services.rag_service import RAGService
 
 router = APIRouter()
-rag_service = RAGService()
+def get_rag_service():
+    return RAGService.get_instance()
 
 class DocumentResponse(BaseModel):
     filename: str
@@ -31,6 +32,7 @@ async def upload_document(file: UploadFile = File(...)):
         if not documents:
             raise HTTPException(status_code=400, detail="Document appears to be empty or unreadable.")
             
+        rag_service = get_rag_service()
         chunks_added = rag_service.ingest_documents(documents)
         return {"message": f"Successfully ingested {file.filename}", "chunks": chunks_added}
         
@@ -43,6 +45,7 @@ async def list_documents():
     Returns a lists of all documents ingested.
     """
     try:
+        rag_service = get_rag_service()
         docs = rag_service.list_documents()
         return docs
     except Exception as e:
@@ -54,6 +57,7 @@ async def delete_document(filename: str):
     Deletes a document and its associated chunks from the index.
     """
     try:
+        rag_service = get_rag_service()
         deleted = rag_service.delete_document(filename)
         if deleted:
             return {"message": f"Document {filename} deleted successfully."}

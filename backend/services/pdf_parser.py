@@ -1,8 +1,6 @@
 import fitz  # PyMuPDF
 from io import BytesIO
-from typing import List
-from langchain_core.documents import Document
-
+from typing import List, Any
 class PDFParser:
     """
     A utility class for parsing PDF files and extracting content.
@@ -10,7 +8,7 @@ class PDFParser:
     """
 
     @staticmethod
-    def parse_pdf(file_content: bytes, filename: str) -> List[Document]:
+    def parse_pdf(file_content: bytes, filename: str) -> List[Any]:
         """
         Parses a PDF file from bytes and returns a list of LangChain Document objects.
 
@@ -21,6 +19,7 @@ class PDFParser:
         Returns:
             A list of Document objects containing text and metadata per page.
         """
+        from langchain_core.documents import Document
         documents = []
 
         # Open the PDF document from memory

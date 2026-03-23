@@ -5,7 +5,8 @@ from sse_starlette.sse import EventSourceResponse
 from services.rag_service import RAGService
 
 router = APIRouter()
-rag_service = RAGService()
+def get_rag_service():
+    return RAGService.get_instance()
 
 class ChatRequest(BaseModel):
     query: str
@@ -20,19 +21,8 @@ async def stream_chat_response(request: ChatRequest):
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
         
     try:
-        # Pass the AsyncGenerator returned by stream_query directly to EventSourceResponse
-        # EventSourceResponse automatically handles parsing chunks if they follow SSE spec.
-        # But we format them ourselves in stream_query: yield "data: {...}\n\n",
-        # so actually we just need to return a StreamingResponse, 
-        # or we could let EventSourceResponse handle the formatting by yielding dictionaries.
-        # Because we already format them as 'data: ...\n\n' inside RAGService,
-        # we can just use normal StreamingResponse. Let's adapt it to use EventSourceResponse correctly,
-        # or we'll simply stream the raw text string. Wait, if we use EventSourceResponse, 
-        # it expects dicts like {"data": ...} or strings (which it wraps in "data: ").
-        # Let's adjust stream_query to yield the raw SSE strings or just use standard Response streaming.
-        
-        # We will use fastapi.responses.StreamingResponse for raw string streaming.
         from fastapi.responses import StreamingResponse
+        rag_service = get_rag_service()
         
         async def generator():
             # stream_query already yields correct SSE format `data: {...}\n\n`

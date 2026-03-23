@@ -4,18 +4,17 @@ from typing import List, AsyncGenerator, Dict, Any, Optional
 
 # Lightweight core imports
 from supabase.client import Client, create_client
-from langchain_core.documents import Document
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import StrOutputParser
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from core.config import settings
 
 class RAGService:
-    """
-    Service class responsible for Retrieval-Augmented Generation execution.
-    Manages vector databases (Supabase pgvector), embeddings (HuggingFace models), and LLM calls (Groq).
-    """
+    _instance = None
+
+    @classmethod
+    def get_instance(cls):
+        if cls._instance is None:
+            cls._instance = cls()
+        return cls._instance
 
     def __init__(self):
         # Configuration attributes (no heavy lifting here)
@@ -25,6 +24,7 @@ class RAGService:
         self._supabase = None
         
         # Configure text splitter for chunking PDFs
+        from langchain_text_splitters import RecursiveCharacterTextSplitter
         self.text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=1000,
             chunk_overlap=200,
@@ -54,6 +54,7 @@ class RAGService:
 
         Answer (in Markdown):
         """
+        from langchain_core.prompts import ChatPromptTemplate
         self.prompt = ChatPromptTemplate.from_template(template)
 
     @property
@@ -95,14 +96,14 @@ class RAGService:
             )
         return self._llm
 
-    def ingest_documents(self, documents: List[Document]) -> int:
+    def ingest_documents(self, documents: List[Any]) -> int:
         if not documents:
             return 0
         chunks = self.text_splitter.split_documents(documents)
         self.vectorstore.add_documents(chunks)
         return len(chunks)
 
-    def format_docs(self, docs: List[Document]) -> str:
+    def format_docs(self, docs: List[Any]) -> str:
         formatted = []
         for i, doc in enumerate(docs):
             source = doc.metadata.get("source", "Unknown Document")
@@ -111,6 +112,9 @@ class RAGService:
         return "\n".join(formatted)
 
     async def stream_query(self, query: str) -> AsyncGenerator[str, None]:
+        from langchain_core.documents import Document
+        from langchain_core.output_parsers import StrOutputParser
+
         vector = self.embeddings.embed_query(query)
         res = self.supabase.rpc("match_documents", {
             "query_embedding": vector,
